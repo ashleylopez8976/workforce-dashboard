@@ -1,0 +1,22 @@
+date,agent_id,department,status,hours
+2026-11-23,A001,Customer Support,Available,2
+2026-11-23,A001,Customer Support,Connected-On Call,4
+2026-11-23,A001,Customer Support,Busy-Not Available,0.5
+2026-11-23,A001,Customer Support,Short Break,0.5
+2026-11-23,A001,Customer Support,Lunch Break,1
+2026-11-23,A002,Customer Support,Available,5
+2026-11-23,A002,Customer Support,Busy,3
+2026-11-23,A003,Technical Support,Available,4
+2026-11-23,A003,Technical Support,Busy,3
+2026-11-23,A003,Technical Support,IT Issues,1
+2026-11-23,A004,Technical Support,Available,6
+2026-11-23,A004,Technical Support,Busy,2
+2026-11-24,A001,Customer Support,Available,5
+2026-11-24,A001,Customer Support,Busy,3
+2026-11-24,A002,Customer Support,Available,6
+2026-11-24,A002,Customer Support,Busy,2
+2026-11-24,A003,Technical Support,Available,5
+2026-11-24,A003,Technical Support,Busy,3
+2026-11-24,A004,Technical Support,Available,4
+2026-11-24,A004,Technical Support,Busy,3
+2026-11-24,A004,Technical Support,IT Issues,1

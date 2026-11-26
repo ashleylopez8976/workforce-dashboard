@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workforce Operations Dashboard</title>
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}"
+  >
+</head>
+<body>
+  <header class="dashboard-header">
+    <p>WORKFORCE ANALYTICS</p>
+    <h1>Workforce Operations Dashboard</h1>
+    <p>Understand staffing activity and how recorded time is spent.</p>
+  </header>
+
+  <main class="dashboard">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="notice notice-{{ category }}" role="status">
+            {{ message }}
+        </div>
+    {% endfor %}
+ {% endwith %}
+<section class="upload-panel" aria-labelledby="upload-heading">
+  <h2 id="upload-heading">Import Staffing Data</h2>
+
+  <p>
+    Upload a CSV containing these columns:
+    date, agent_id, department, status, and hours.
+  </p>
+
+  <form
+    action="{{ url_for('dashboard') }}"
+    method="post"
+    enctype="multipart/form-data"
+    class="upload-form"
+  >
+    <div class="upload-field">
+      <label for="staffing-file">Staffing CSV</label>
+      <input
+        type="file"
+        id="staffing-file"
+        name="staffing_file"
+        accept=".csv"
+        aria-describedby="upload-help"
+        required
+      >
+      <p id="upload-help">
+        Use fictional or anonymized agent IDs for this portfolio demo.
+      </p>
+    </div>
+
+    <button type="submit" class="apply-button">
+      Import CSV
+    </button>
+  </form>
+  <form
+  method="post"
+  action="{{ url_for('reset_data') }}"
+  class="sample-data-form"
+>
+  <button type="submit" class="download-button">
+    Use Sample Data
+  </button>
+</form>
+</section>
+<section class="filter-panel" aria-labelledby="filters-heading">
+  <h2 id="filters-heading">Report Filters</h2>
+
+  <form method="get" action="{{ url_for('dashboard') }}" class="filter-form">
+    <div class="filter-field">
+      <label for="department">Department</label>
+      <select id="department" name="department">
+        <option value="">All departments</option>
+
+        {% for department in departments %}
+        <option
+          value="{{ department }}"
+          {% if department == selected_department %}selected{% endif %}
+        >
+          {{ department }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="date">Report Date</label>
+      <select id="date" name="date">
+        <option value="">All dates</option>
+
+        {% for date in dates %}
+        <option
+          value="{{ date }}"
+          {% if date == selected_date %}selected{% endif %}
+        >
+          {{ date }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+  <div class="filter-field">
+  <label for="status">Status</label>
+  <select id="status" name="status">
+    <option value="">All statuses</option>
+    {% for status in status_options %}
+    <option value="{{ status }}"
+      {% if request.args.get('status') == status %}selected{% endif %}>
+      {{ status }}
+    </option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="filter-field">
+  <label for="status-order">Status sort</label>
+  <select id="status-order" name="status_order">
+    <option value="">Status name: A to Z</option>
+    <option value="desc" {% if request.args.get('status_order') == 'desc' %}selected{% endif %}>
+      Hours: highest first
+    </option>
+    <option value="asc" {% if request.args.get('status_order') == 'asc' %}selected{% endif %}>
+      Hours: lowest first
+    </option>
+  </select>
+</div>
+
+<div class="filter-field">
+  <label for="agent">Agent</label>
+  <select id="agent" name="agent">
+    <option value="">All agents</option>
+    {% for agent in agent_options %}
+    <option value="{{ agent }}"
+      {% if request.args.get('agent') == agent %}selected{% endif %}>
+      {{ agent }}
+    </option>
+    {% endfor %}
+  </select>
+</div>
+
+
+<div class="filter-field">
+  <label for="activity-order">Activity sort</label>
+  <select id="activity-order" name="activity_order">
+    <option value="">Date: oldest first</option>
+    <option value="desc" {% if request.args.get('activity_order') == 'desc' %}selected{% endif %}>
+      Hours: highest first
+    </option>
+    <option value="asc" {% if request.args.get('activity_order') == 'asc' %}selected{% endif %}>
+      Hours: lowest first
+    </option>
+  </select>
+</div>
+
+    <button type="submit" class="apply-button">Apply Filters</button>
+    <a href="{{ url_for('dashboard') }}" class="reset-link">Reset</a>
+  </form>
+</section>
+    <section aria-labelledby="overview-heading">
+      <h2 id="overview-heading">Staffing Overview</h2>
+      <p>
+        {{ selected_department or "All departments" }}
+        &middot;
+        {{ selected_date or "All dates" }}
+     </p>
+
+      <div class="summary-grid">
+        <article class="summary-card">
+          <h3>Unique Agents</h3>
+          <p class="metric">{{ total_agents }}</p>
+        </article>
+
+        <article class="summary-card">
+          <h3>Total Recorded Hours</h3>
+          <p class="metric">{{ total_hours }}</p>
+        </article>
+
+        <article class="summary-card">
+          <h3>Available Time</h3>
+          <p class="metric">{{ available_percentage }}%</p>
+          <p>Share of recorded hours spent in Available status.</p>
+        </article>
+      </div>
+    </section>
+
+<section class="chart-panel" aria-labelledby="chart-heading">
+  <h2 id="chart-heading">Time Distribution</h2>
+  <p>Percentage of recorded hours spent in each status.</p>
+
+  {% for status, hours in hours_by_status.items() %}
+    {% set percentage = (hours / total_hours * 100) if total_hours > 0 else 0 %}
+
+    <div class="chart-row">
+      <div class="chart-label">
+        <span>{{ status }}</span>
+        <span>{{ "%.1f"|format(percentage) }}%</span>
+      </div>
+
+      <meter
+        class="status-meter"
+        min="0"
+        max="100"
+        value="{{ percentage }}"
+        aria-label="{{ status }}: {{ hours }} hours"
+      >
+        {{ "%.1f"|format(percentage) }}%
+      </meter>
+
+      <p class="chart-hours">{{ hours }} hours</p>
+    </div>
+  {% else %}
+    <p>No recorded hours match these filters.</p>
+  {% endfor %}
+</section>
+    <section class="status-panel" aria-labelledby="status-heading">
+      <h2 id="status-heading">Hours by Status</h2>
+
+      <table>
+        <caption>Total recorded hours for each agent status</caption>
+        <thead>
+          <tr>
+            <th scope="col">Status</th>
+            <th scope="col">Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for status, hours in hours_by_status.items() %}
+          <tr>
+            <th scope="row">{{ status }}</th>
+            <td>{{ hours }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+<section class="activity-panel" aria-labelledby="activity-heading">
+  <div class="panel-heading">
+  <h2 id="activity-heading">Agent Activity</h2>
+
+  <a
+    class="download-button"
+    href="{{ url_for(
+      'dashboard',
+      department=selected_department,
+      date=selected_date,
+      agent=request.args.get('agent', ''),
+      activity_department=request.args.get('activity_department', ''),
+      activity_order=request.args.get('activity_order', ''),
+      status=request.args.get('status', ''),
+      download='csv'
+    ) }}"
+  >
+    Download CSV
+  </a>
+</div>
+  <p>Recorded time by date, agent, department, and status.</p>
+
+  <div
+    class="table-scroll"
+    role="region"
+    aria-labelledby="activity-heading"
+    tabindex="0"
+  >
+    <table class="activity-table">
+      <caption>Activity records matching the selected filters</caption>
+
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Agent ID</th>
+          <th scope="col">Department</th>
+          <th scope="col">Status</th>
+          <th scope="col">Hours</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for record in activity_records %}
+        <tr>
+          <td>{{ record.date }}</td>
+          <td>{{ record.agent_id }}</td>
+          <td>{{ record.department }}</td>
+          <td>
+            <span class="status-badge">
+              {{ record.status }}
+            </span>
+          </td>
+          <td>{{ record.hours }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="empty-state">
+            No activity matches the selected filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+  </main>
+
+  <footer class="dashboard-footer">
+    <p>Portfolio demonstration using fictional staffing data.</p>
+  </footer>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
